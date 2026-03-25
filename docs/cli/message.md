@@ -50,6 +50,13 @@ Name lookup:
 - `--dry-run`
 - `--verbose`
 
+`--dry-run` on `send` now resolves the target and returns review metadata without delivering the message. The payload includes:
+
+- `resolvedTarget`: the normalized destination OpenClaw believes it will message
+- `preview`: the normalized text/media preview that would be sent
+
+For proactive sends, use `--dry-run` first, confirm the target and preview, then rerun without `--dry-run` for the live delivery.
+
 ## Actions
 
 ### Core
@@ -58,6 +65,7 @@ Name lookup:
   - Channels: WhatsApp/Telegram/Discord/Google Chat/Slack/Mattermost (plugin)/Signal/iMessage/MS Teams
   - Required: `--target`, plus `--message` or `--media`
   - Optional: `--media`, `--reply-to`, `--thread-id`, `--gif-playback`
+  - Recommended for proactive sends: run once with `--dry-run` to review `resolvedTarget` + `preview`, then rerun without `--dry-run` after approval
   - Telegram only: `--buttons` (requires `channels.telegram.capabilities.inlineButtons` to allow it)
   - Telegram only: `--thread-id` (forum topic id)
   - Slack only: `--thread-id` (thread timestamp; `--reply-to` uses the same field)

@@ -186,6 +186,35 @@ describe("runMessageAction context isolation", () => {
     ).rejects.toThrow(/message required/i);
   });
 
+  it("returns resolved target and preview metadata for dry-run proactive sends", async () => {
+    const result = await runDrySend({
+      cfg: slackConfig,
+      actionParams: {
+        channel: "slack",
+        target: "#C12345678",
+        message: "hi",
+      },
+    });
+
+    expect(result.kind).toBe("send");
+    if (result.kind !== "send") {
+      throw new Error("expected send result");
+    }
+    expect(result.sendResult).toMatchObject({
+      dryRun: true,
+      resolvedTarget: {
+        to: "channel:C12345678",
+        kind: "group",
+        display: "C12345678",
+        source: "normalized",
+      },
+      preview: {
+        text: "hi",
+        mediaUrl: null,
+      },
+    });
+  });
+
   it.each([
     {
       name: "structured poll params",
