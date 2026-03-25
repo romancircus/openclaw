@@ -21,6 +21,7 @@ import {
   projectOutboundPayloadPlanForMirror,
 } from "./payloads.js";
 import { buildOutboundSessionContext } from "./session-context.js";
+import type { ResolvedMessagingTarget } from "./target-resolver.js";
 import { resolveOutboundTarget } from "./targets.js";
 
 let messageConfigRuntimePromise: Promise<typeof import("./message.config.runtime.js")> | null =
@@ -79,8 +80,22 @@ type MessageSendParams = {
   gateway?: MessageGatewayOptions;
   idempotencyKey?: string;
   mirror?: OutboundMirror;
+  resolvedTarget?: ResolvedMessagingTarget;
   abortSignal?: AbortSignal;
   silent?: boolean;
+};
+
+export type MessageSendResolvedTarget = {
+  to: string;
+  kind: "user" | "group" | "channel";
+  display?: string;
+  source: "normalized" | "directory";
+};
+
+export type MessageSendPreview = {
+  text: string;
+  mediaUrl: string | null;
+  mediaUrls?: string[];
 };
 
 export type MessageSendResult = {
@@ -89,6 +104,8 @@ export type MessageSendResult = {
   via: "direct" | "gateway";
   mediaUrl: string | null;
   mediaUrls?: string[];
+  resolvedTarget?: MessageSendResolvedTarget;
+  preview?: MessageSendPreview;
   result?: OutboundDeliveryResult | { messageId: string };
   dryRun?: boolean;
 };
@@ -232,6 +249,32 @@ async function resolveGatewayIdempotencyKey(idempotencyKey?: string): Promise<st
   return randomIdempotencyKey();
 }
 
+function buildPreview(params: {
+  text: string;
+  primaryMediaUrl: string | null;
+  mediaUrls: string[];
+}): MessageSendPreview {
+  return {
+    text: params.text,
+    mediaUrl: params.primaryMediaUrl,
+    mediaUrls: params.mediaUrls.length ? params.mediaUrls : undefined,
+  };
+}
+
+function toMessageSendResolvedTarget(
+  target?: ResolvedMessagingTarget,
+): MessageSendResolvedTarget | undefined {
+  if (!target) {
+    return undefined;
+  }
+  return {
+    to: target.to,
+    kind: target.kind,
+    display: target.display,
+    source: target.source,
+  };
+}
+
 export async function sendMessage(params: MessageSendParams): Promise<MessageSendResult> {
   const cfg = await resolveMessageConfig(params.cfg);
   const channel = await resolveRequiredChannel({ cfg, channel: params.channel });
@@ -249,6 +292,12 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
   const mirrorText = mirrorProjection.text;
   const mirrorMediaUrls = mirrorProjection.mediaUrls;
   const primaryMediaUrl = mirrorMediaUrls[0] ?? params.mediaUrl ?? null;
+  const preview = buildPreview({
+    text: mirrorText,
+    primaryMediaUrl,
+    mediaUrls: mirrorMediaUrls,
+  });
+  const resolvedTarget = toMessageSendResolvedTarget(params.resolvedTarget);
 
   if (params.dryRun) {
     return {
@@ -257,21 +306,23 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
       via: deliveryMode === "gateway" ? "gateway" : "direct",
       mediaUrl: primaryMediaUrl,
       mediaUrls: mirrorMediaUrls.length ? mirrorMediaUrls : undefined,
+      resolvedTarget,
+      preview,
       dryRun: true,
     };
   }
 
   if (deliveryMode !== "gateway") {
     const outboundChannel = channel;
-    const resolvedTarget = resolveOutboundTarget({
+    const outboundTarget = resolveOutboundTarget({
       channel: outboundChannel,
       to: params.to,
       cfg,
       accountId: params.accountId,
       mode: "explicit",
     });
-    if (!resolvedTarget.ok) {
-      throw resolvedTarget.error;
+    if (!outboundTarget.ok) {
+      throw outboundTarget.error;
     }
 
     const outboundSession = buildOutboundSessionContext({
@@ -287,7 +338,7 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
     const results = await deliverOutboundPayloads({
       cfg,
       channel: outboundChannel,
-      to: resolvedTarget.to,
+      to: outboundTarget.to,
       session: outboundSession,
       accountId: params.accountId,
       payloads: normalizedPayloads,
@@ -315,6 +366,8 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
       via: "direct",
       mediaUrl: primaryMediaUrl,
       mediaUrls: mirrorMediaUrls.length ? mirrorMediaUrls : undefined,
+      resolvedTarget,
+      preview,
       result: results.at(-1),
     };
   }
@@ -342,6 +395,8 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
     via: "gateway",
     mediaUrl: primaryMediaUrl,
     mediaUrls: mirrorMediaUrls.length ? mirrorMediaUrls : undefined,
+    resolvedTarget,
+    preview,
     result,
   };
 }

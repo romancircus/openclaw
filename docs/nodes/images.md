@@ -19,7 +19,8 @@ The WhatsApp channel runs via **Baileys Web**. This document captures the curren
 
 - `openclaw message send --media <path-or-url> [--message <caption>]`
   - `--media` optional; caption can be empty for media-only sends.
-  - `--dry-run` prints the resolved payload; `--json` emits `{ channel, to, messageId, mediaUrl, caption }`.
+  - `--dry-run` resolves the destination and prints a review payload with `resolvedTarget` and `preview` instead of sending.
+  - `--json` emits the same structured review/send envelope used by `openclaw message`.
 
 ## WhatsApp Web channel behavior
 

@@ -90,6 +90,76 @@ describe("sendMessage", () => {
     );
   });
 
+  it("returns review metadata for dry-run sends", async () => {
+    const result = await sendMessage({
+      cfg: {},
+      channel: "telegram",
+      to: "user:ops",
+      content: "hi",
+      mediaUrls: ["https://example.com/a.png", "https://example.com/b.png"],
+      dryRun: true,
+      resolvedTarget: {
+        to: "user:ops",
+        kind: "user",
+        display: "Ops",
+        source: "directory",
+      },
+    });
+
+    expect(result).toMatchObject({
+      channel: "telegram",
+      to: "user:ops",
+      via: "direct",
+      dryRun: true,
+      resolvedTarget: {
+        to: "user:ops",
+        kind: "user",
+        display: "Ops",
+        source: "directory",
+      },
+      preview: {
+        text: "hi",
+        mediaUrl: "https://example.com/a.png",
+        mediaUrls: ["https://example.com/a.png", "https://example.com/b.png"],
+      },
+    });
+  });
+
+  it("returns review metadata for live sends", async () => {
+    const result = await sendMessage({
+      cfg: {},
+      channel: "telegram",
+      to: "123456",
+      content: "hi",
+      resolvedTarget: {
+        to: "user:123456",
+        kind: "user",
+        display: "Ops",
+        source: "normalized",
+      },
+    });
+
+    expect(result).toMatchObject({
+      channel: "telegram",
+      to: "123456",
+      via: "direct",
+      resolvedTarget: {
+        to: "user:123456",
+        kind: "user",
+        display: "Ops",
+        source: "normalized",
+      },
+      preview: {
+        text: "hi",
+        mediaUrl: null,
+      },
+      result: {
+        channel: "mattermost",
+        messageId: "m1",
+      },
+    });
+  });
+
   it("forwards requesterSenderId into the outbound delivery session", async () => {
     await sendMessage({
       cfg: {},

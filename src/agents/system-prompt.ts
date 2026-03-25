@@ -353,6 +353,9 @@ function buildMessagingSection(params: {
           "### message tool",
           "- Use `message` for proactive sends + channel actions (polls, reactions, etc.).",
           "- For `action=send`, include `to` and `message`.",
+          "- For proactive outbound sends, call `message` with `action=send` and `dryRun=true` first so you can review the resolved target and normalized preview with the user.",
+          "- After the user explicitly approves the proactive send, repeat the same `message(action=send)` call without `dryRun`, then verify delivery with a follow-up read/list/search step when the channel supports it.",
+          "- Keep ordinary in-thread replies automatic. Approval is for proactive sends, not the normal reply path.",
           `- If multiple channels are configured, pass \`channel\` (${params.messageChannelOptions}).`,
           `- If you use \`message\` (\`action=send\`) to deliver your user-visible reply, respond with ONLY: ${SILENT_REPLY_TOKEN} (avoid duplicate replies).`,
           params.inlineButtonsEnabled

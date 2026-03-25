@@ -636,6 +636,9 @@ describe("buildAgentSystemPrompt", () => {
 
     expect(prompt).toContain("message: Send messages and channel actions");
     expect(prompt).toContain("### message tool");
+    expect(prompt).toContain("dryRun=true` first");
+    expect(prompt).toContain("explicitly approves the proactive send");
+    expect(prompt).toContain("Approval is for proactive sends, not the normal reply path.");
     expect(prompt).toContain(`respond with ONLY: ${SILENT_REPLY_TOKEN}`);
   });
 

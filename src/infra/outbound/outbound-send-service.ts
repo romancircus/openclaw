@@ -14,6 +14,7 @@ import type { OutboundSendDeps } from "./deliver.js";
 import type { MessagePollResult, MessageSendResult } from "./message.js";
 import { sendMessage, sendPoll } from "./message.js";
 import type { OutboundMirror } from "./mirror.js";
+import type { ResolvedMessagingTarget } from "./target-resolver.js";
 import { extractToolPayload } from "./tool-payload.js";
 
 export type OutboundGatewayContext = {
@@ -47,6 +48,7 @@ export type OutboundSendContext = {
   deps?: OutboundSendDeps;
   dryRun: boolean;
   mirror?: OutboundMirror;
+  resolvedTarget?: ResolvedMessagingTarget;
   abortSignal?: AbortSignal;
   silent?: boolean;
 };
@@ -190,6 +192,7 @@ export async function executeSendAction(params: {
     deps: params.ctx.deps,
     gateway: params.ctx.gateway,
     mirror: params.ctx.mirror,
+    resolvedTarget: params.ctx.resolvedTarget,
     abortSignal: params.ctx.abortSignal,
     silent: params.ctx.silent,
   });

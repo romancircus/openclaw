@@ -3,6 +3,7 @@ import type { ChannelId, ChannelMessageActionName } from "../channels/plugins/ty
 import type { OutboundDeliveryResult } from "../infra/outbound/deliver.js";
 import { formatGatewaySummary, formatOutboundDeliverySummary } from "../infra/outbound/format.js";
 import type { MessageActionRunResult } from "../infra/outbound/message-action-runner.js";
+import type { MessageSendResult } from "../infra/outbound/message.js";
 import { formatTargetDisplay } from "../infra/outbound/target-resolver.js";
 import { normalizeOptionalString } from "../shared/string-coerce.js";
 import { normalizeStringEntries } from "../shared/string-normalization.js";
@@ -54,6 +55,49 @@ export function buildMessageCliJson(result: MessageActionRunResult): MessageCliJ
 type FormatOpts = {
   width: number;
 };
+
+function formatResolvedTarget(send: MessageSendResult): string {
+  if (!send.resolvedTarget) {
+    return formatTargetDisplay({ channel: send.channel, target: send.to });
+  }
+  return formatTargetDisplay({
+    channel: send.channel,
+    target: send.resolvedTarget.to,
+    display: send.resolvedTarget.display,
+    kind: send.resolvedTarget.kind,
+  });
+}
+
+function renderSendDryRun(send: MessageSendResult, label: string): string[] {
+  const lines = [theme.muted(`[dry-run] would send via ${label} to ${formatResolvedTarget(send)}`)];
+  if (send.resolvedTarget) {
+    lines.push(
+      theme.muted(
+        `Resolved as ${send.resolvedTarget.to} (${send.resolvedTarget.kind}, ${send.resolvedTarget.source})`,
+      ),
+    );
+  }
+  if (send.preview) {
+    if (send.preview.text.trim()) {
+      lines.push("");
+      lines.push(theme.heading("Message"));
+      lines.push(send.preview.text);
+    }
+    const mediaUrls =
+      send.preview.mediaUrls ?? (send.preview.mediaUrl ? [send.preview.mediaUrl] : []);
+    if (mediaUrls.length > 0) {
+      lines.push("");
+      lines.push(theme.heading("Media"));
+      for (const mediaUrl of mediaUrls.slice(0, 5)) {
+        lines.push(mediaUrl);
+      }
+      if (mediaUrls.length > 5) {
+        lines.push(theme.muted(`...and ${mediaUrls.length - 5} more`));
+      }
+    }
+  }
+  return lines;
+}
 
 function renderObjectSummary(payload: unknown, opts: FormatOpts): string[] {
   if (!payload || typeof payload !== "object") {
@@ -299,6 +343,10 @@ export function formatMessageCliText(result: MessageActionRunResult): string[] {
   if (result.kind === "send") {
     if (result.handledBy === "core" && result.sendResult) {
       const send = result.sendResult;
+      const label = resolveChannelLabel(send.channel as ChannelId);
+      if (send.dryRun) {
+        return renderSendDryRun(send, label);
+      }
       if (send.via === "direct") {
         const directResult = send.result as OutboundDeliveryResult | undefined;
         return [ok(formatOutboundDeliverySummary(send.channel, directResult))];

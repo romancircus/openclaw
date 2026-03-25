@@ -604,6 +604,7 @@ async function handleSendAction(ctx: ResolvedActionContext): Promise<MessageActi
       toolContext: input.toolContext,
       deps: input.deps,
       dryRun,
+      resolvedTarget,
       mirror:
         outboundRoute && !dryRun
           ? {

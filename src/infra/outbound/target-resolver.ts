@@ -89,7 +89,7 @@ export function formatTargetDisplay(params: {
   channel: ChannelId;
   target: string;
   display?: string;
-  kind?: ChannelDirectoryEntryKind;
+  kind?: ChannelDirectoryEntryKind | "channel";
 }): string {
   const plugin = getChannelPlugin(params.channel);
   if (plugin?.messaging?.formatTargetDisplay) {

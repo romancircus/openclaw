@@ -61,6 +61,13 @@ Name lookup:
 - Unresolved SecretRefs on unrelated channels do not block a targeted message action.
 - If the selected channel/account SecretRef is unresolved, the command fails closed for that action.
 
+`--dry-run` on `send` now resolves the target and returns review metadata without delivering the message. The payload includes:
+
+- `resolvedTarget`: the normalized destination OpenClaw believes it will message
+- `preview`: the normalized text/media preview that would be sent
+
+For proactive sends, use `--dry-run` first, confirm the target and preview, then rerun without `--dry-run` for the live delivery.
+
 ## Actions
 
 ### Core
@@ -70,6 +77,7 @@ Name lookup:
   - Required: `--target`, plus `--message` or `--media`
   - Optional: `--media`, `--interactive`, `--buttons`, `--components`, `--card`, `--reply-to`, `--thread-id`, `--gif-playback`, `--force-document`, `--silent`
   - Shared interactive payloads: `--interactive` sends a channel-native interactive JSON payload when supported
+  - Recommended for proactive sends: run once with `--dry-run` to review `resolvedTarget` + `preview`, then rerun without `--dry-run` after approval
   - Telegram only: `--buttons` (requires `channels.telegram.capabilities.inlineButtons` to allow it)
   - Telegram only: `--force-document` (send images and GIFs as documents to avoid Telegram compression)
   - Telegram only: `--thread-id` (forum topic id)

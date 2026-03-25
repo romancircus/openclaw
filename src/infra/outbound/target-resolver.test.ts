@@ -118,6 +118,27 @@ describe("resolveMessagingTarget (directory fallback)", () => {
     expect(mocks.listGroupsLive).not.toHaveBeenCalled();
   });
 
+  it("fails closed when directory lookup is ambiguous", async () => {
+    const entries: ChannelDirectoryEntry[] = [
+      { kind: "group", id: "123456789", name: "support" },
+      { kind: "group", id: "987654321", name: "support-ops" },
+    ];
+    mocks.listGroups.mockResolvedValue(entries);
+
+    const result = await resolveMessagingTarget({
+      cfg,
+      channel: "discord",
+      input: "support",
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("expected ambiguous target failure");
+    }
+    expect(result.candidates).toEqual(entries);
+    expect(result.error.message).toContain('Ambiguous target "support" for discord');
+  });
+
   it("lets plugins override id-like target resolution before falling back to raw ids", async () => {
     mocks.getChannelPlugin.mockReturnValue({
       messaging: {
